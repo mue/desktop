@@ -1,14 +1,26 @@
 <!DOCTYPE html>
 <html>
-  <head>
-    <meta charset="UTF-8">
-    <title>Mue</title>
-  </head>
-  <body>
-      <h1>Mue</h1>
-      <button onclick='changeWallpaper();'>Set Wallpaper</button>
-      <span id='quote'></span>
-      <button onclick='setQuote();'>Refresh quote</button>
-      <script src='assets/js/index.js'></script>
-  </body>
+
+<head>
+  <meta charset="UTF-8">
+  <title>Mue</title>
+  <link rel='stylesheet' href='assets/css/index.css'>
+  <link href='https://fonts.googleapis.com/css?family=Lexend+Deca' rel='stylesheet'>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons"
+      rel="stylesheet">
+</head>
+
+<body>
+  <center>
+    <h1>Mue</h1>
+    <button class='button' onclick='changeWallpaper();'>Set Wallpaper</button>
+    <br>
+    <span id='quote'></span>
+    <a class='refresh' onclick='setQuote();'><i class="material-icons">
+      refresh
+      </i></a>
+  </center>
+  <script src='assets/js/index.js'></script>
+</body>
+
 </html>

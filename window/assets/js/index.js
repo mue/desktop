@@ -23,7 +23,7 @@ const nukeImages = () => {
 const setQuote = async () => {
     let apidata = await got('https://api.muetab.xyz/getQuote');
     apidata = JSON.parse(apidata.body);
-    document.getElementById('quote').textContent = `"${apidata.quote}" - ${apidata.author}"`
+    document.getElementById('quote').textContent = `"${apidata.quote}" - ${apidata.author}`
 }
 
 setQuote();

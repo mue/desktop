@@ -1,0 +1,25 @@
+body {
+  background-color: #2f3542;
+  color: white;
+  font-family: Lexend Deca;
+}
+
+.refresh {
+  cursor: pointer;
+}
+
+.button {
+  padding: 10px;
+  background-color: #353b48;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-family: "Lexend Deca", sans-serif;
+}
+
+.button:hover {
+  color: #aaaaaa;
+}
