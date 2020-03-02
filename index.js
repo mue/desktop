@@ -5,12 +5,15 @@ let mainWindow;
 
 const loadWindow = () => {
   mainWindow = new BrowserWindow({
-    width: 800,
+    width: 400,
     height: 600,
-    webPreferences: { 
-        nodeIntegration: true 
+    frame: false,
+    resizable: false,
+    backgroundColor: '#FFF',
+    webPreferences: {
+        nodeIntegration: true
     }
-  });
+});
 
   mainWindow.loadFile('window/index.html');
 }
