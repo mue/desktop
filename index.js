@@ -1,9 +1,10 @@
-const { app, BrowserWindow, Tray, Menu } = require('electron');
+const { app, BrowserWindow, Tray, Menu, shell } = require('electron');
+const util = require('./util.js');
 
+let mainWindow;
 
-app.on('ready', () => {
-  // Window
-  const mainWindow = new BrowserWindow({
+const loadWindow = () => {
+  mainWindow = new BrowserWindow({
     width: 800,
     height: 600,
     webPreferences: { 
@@ -12,20 +13,34 @@ app.on('ready', () => {
   });
 
   mainWindow.loadFile('window/index.html');
+}
+
+app.on('ready', () => {
+  // Window
+  loadWindow();
+
   // Tray
   const tray = new Tray('./assets/img/icon.png');
-  tray.setToolTip('Mue')
+  tray.setToolTip('Mue');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Henlo', },
-    { type: 'separator' },
-    { label: 'Mue Desktop' }
+    { 
+      label: 'Open', 
+      click: () => loadWindow()
+    },
+    { 
+      label: 'Change Wallpaper', 
+      click: () => util.changeWallpaper()
+    },
+    { 
+      type: 'separator' 
+    },
+    { 
+      label: 'Mue Desktop', 
+      click: () => shell.openExternal('https://muetab.xyz') 
+    }
   ]));
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
-
-app.on('activate', function () {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    mainWindow.close();
 });

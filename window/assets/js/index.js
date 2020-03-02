@@ -1,29 +1,7 @@
-//* Imports
-const wallpaper = require('wallpaper');
-const download = require('download');
-const got = require('got');
-const fs = require('fs');
+const util = require('../util.js');
 
-//* Functions
-// Images
-const changeWallpaper = async () => {
-    if (!fs.existsSync('./images')) fs.mkdirSync('./images');
-    let apidata = await got('https://api.muetab.xyz/getImage');
-    apidata = JSON.parse(apidata.body);
-    const imagedata = await download(apidata.file)
-    fs.writeFileSync(`./images/${apidata.file.split('mue/')[1]}`, imagedata);
-    wallpaper.set(`./images/${apidata.file.split('mue/')[1]}`);
-}
+util.setQuote();
 
-const nukeImages = () => {
-    fs.unlinkSync('./images');
-    fs.mkdirSync('./images');
-}
-
-const setQuote = async () => {
-    let apidata = await got('https://api.muetab.xyz/getQuote');
-    apidata = JSON.parse(apidata.body);
-    document.getElementById('quote').textContent = `"${apidata.quote}" - ${apidata.author}`
-}
-
-setQuote();
+const changeWallpaper = () => util.changeWallpaper();
+const setQuote = () => util.setQuote();
+const nukeImages = () => util.nukeImages();
