@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the Slint formatter
         run: |
+          sudo apt-get update && sudo apt-get install -y libfontconfig1 libfreetype6 libgbm1 libinput10 libudev1 libxkbcommon0
           curl -fsSL -o slint-lsp.tar.gz https://github.com/slint-ui/slint/releases/download/v1.19.1/slint-lsp-x86_64-unknown-linux-gnu.tar.gz
           echo "a8a1aa5a023a3eaef4b97394db3e8037adf18a4bf14c48bf8dd961e0a0eb78ff  slint-lsp.tar.gz" | sha256sum -c
           tar xzf slint-lsp.tar.gz -C "$RUNNER_TEMP"
