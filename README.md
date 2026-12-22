@@ -1,13 +1,20 @@
 # Mue Desktop
 A small tray app that sets your wallpaper to a random [Mue](https://muetab.com) photo every so often.
 
-Click the tray icon to change the wallpaper now, or to choose how often it changes, which categories and quality of photo to use, the theme, and whether Mue starts at login. Right-click it for the same as a normal menu, without the theme, which also works with screen readers. Linux only has the menu.
+Click the tray icon to change the wallpaper now, or to choose how often it changes, which categories and quality of photo to use, the theme, and whether Mue starts at login. This works with screen readers. Linux has a normal menu instead, without the theme.
 
 The next few photos are downloaded ahead of time, so that changing the wallpaper is quick.
 
 Once a day, the app asks GitHub whether there is a newer version, and shows a link to it if there is.
 
 Photos, settings and `log.txt` are in `com.muetab.desktop`, inside `%LOCALAPPDATA%` on Windows, `~/Library/Application Support` on macOS and `~/.local/share` on Linux.
+
+## Supported systems
+- Windows 10 and 11
+- macOS, on Apple Silicon and Intel
+- Linux, with a tray that supports StatusNotifierItem. GNOME needs the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/) for this.
+
+Windows and Linux have x64 and ARM64 versions. So far, the app has mostly been tested on Windows 11, so please [report any problems](https://github.com/mue/desktop/issues) on other systems.
 
 ## Building
 Install [Rust](https://rustup.rs), then run:
@@ -18,19 +25,25 @@ cargo build --release
 
 The app is `target/release/mue-desktop` (`.exe` on Windows).
 
-On Linux, install the GTK 3, Ayatana AppIndicator and xdo development packages first. On Debian and Ubuntu:
+On Linux, install the Fontconfig development package first. On Debian and Ubuntu:
 
 ```
-sudo apt install libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
+sudo apt install libfontconfig-dev
 ```
-
-GNOME needs the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/) to show tray icons.
 
 ## Testing
 ```
 cargo test
 cargo test -- --ignored   # downloads a photo from the live API
 ```
+
+## Formatting and linting
+```
+cargo fmt
+cargo clippy --all-targets
+```
+
+`cargo fmt` doesn't format the `.slint` files. For those, install [`slint-lsp`](https://github.com/slint-ui/slint/releases) 1.19.1 and run `slint-lsp format -i` with the paths of the files, or format them with the Slint extension for your editor. CI checks all of this.
 
 ## Releasing
 Set the version in `Cargo.toml`, then push a tag for it, such as `v0.1.0`. GitHub Actions builds the installers and adds them to a draft release. Publishing it tells everyone with an older version about it.
@@ -48,4 +61,6 @@ cargo packager --release
 ```
 
 ## Credits
+[![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
+
 [Lexend Deca](https://fonts.google.com/specimen/Lexend+Deca) is licensed under the [SIL Open Font License](assets/fonts/OFL.txt). The shuffle icon is from [Lucide](https://lucide.dev), under the [ISC License](assets/img/LUCIDE-LICENSE.txt).

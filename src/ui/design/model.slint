@@ -1,0 +1,42 @@
+export struct Choice {
+    label: string,
+    short: string,
+    on: bool,
+}
+
+export global Model {
+    in property <string> title;
+    in property <string> subtitle;
+
+    in property <image> photo;
+    in property <image> blurred-photo;
+
+    in property <bool> changing;
+    in property <[Choice]> intervals;
+
+    in property <[Choice]> categories;
+    in property <[Choice]> qualities;
+    in property <[Choice]> themes;
+
+    in property <string> quality;
+    in property <string> theme;
+    in property <bool> login;
+    in property <string> update;
+    in property <bool> has-menu;
+
+    callback change();
+
+    callback set-interval(index: int);
+    callback set-category(index: int);
+    callback set-quality(index: int);
+    callback set-theme(index: int);
+
+    callback toggle-login();
+    callback open-website();
+    callback open-update();
+
+    callback quit();
+
+    callback open-popup();
+    callback close-popup();
+}

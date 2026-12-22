@@ -1,0 +1,54 @@
+import { Choice } from "@design/model.slint";
+import { Colors } from "@design/components/colors.slint";
+import { Control } from "@design/components/control.slint";
+import { Label } from "@design/components/label.slint";
+
+export component Options inherits Rectangle {
+    in property <string> name;
+    in property <[Choice]> choices;
+    in property <bool> with-keyboard;
+    callback chosen(index: int);
+
+    x: 188px;
+    width: 128px;
+    height: root.choices.length * 30px + 8px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Colors.menu-border;
+    background: Colors.card;
+    accessible-role: radio-group;
+    accessible-label: root.name;
+
+    for choice[index] in root.choices: Control {
+        label: choice.label;
+        x: 4px;
+        y: 4px + index * 30px;
+        width: 120px;
+        height: 30px;
+        border-radius: 8px;
+        background: self.hover ? Colors.card-hover : Colors.card;
+        accessible-role: radio-button;
+        accessible-checkable: true;
+        accessible-checked: choice.on;
+        activated => { root.chosen(index); }
+        init => {
+            if (root.with-keyboard && choice.on) {
+                self.take-focus();
+            }
+        }
+
+        Label {
+            accessible-role: none;
+            x: 14px;
+            text: choice.label;
+            font-size: 13px;
+        }
+
+        if choice.on: Image {
+            x: 95px;
+            source: @image-url("@assets/img/check.svg");
+            colorize: Colors.accent;
+            accessible-role: none;
+        }
+    }
+}

@@ -1,0 +1,11 @@
+import { Colors } from "@design/components/colors.slint";
+
+// Controls and groups have their own labels, so hide this from screen readers. Slint also
+// needs `accessible-role: none` wherever this is used.
+export component Label inherits Text {
+    color: Colors.text;
+    font-size: 14px;
+    height: 20px;
+    vertical-alignment: center;
+    accessible-role: none;
+}

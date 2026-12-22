@@ -1,0 +1,178 @@
+// Which photos to use, and how the app behaves.
+
+import { Model } from "@design/model.slint";
+import { Chip } from "@design/components/chip.slint";
+import { Colors } from "@design/components/colors.slint";
+import { Control } from "@design/components/control.slint";
+import { Label } from "@design/components/label.slint";
+import { MenuButton } from "@design/components/menu-button.slint";
+import { Options } from "@design/components/options.slint";
+import { TextButton } from "@design/components/text-button.slint";
+
+enum Menu-Kind { none, quality, theme }
+
+export component SettingsPage inherits Rectangle {
+    out property <bool> has-menu: root.open-menu != Menu-Kind.none;
+    property <Menu-Kind> open-menu: Menu-Kind.none;
+    // Whether the menu was opened with the keyboard, which then moves with it.
+    property <bool> with-keyboard;
+    callback close(with-keyboard: bool);
+
+    public function focus-back() {
+        back.take-focus();
+    }
+
+    public function reset() {
+        root.open-menu = Menu-Kind.none;
+    }
+
+    public function close-menu() {
+        if (root.with-keyboard && root.open-menu == Menu-Kind.quality) {
+            quality.take-focus();
+        } else if (root.with-keyboard && root.open-menu == Menu-Kind.theme) {
+            theme.take-focus();
+        }
+        root.open-menu = Menu-Kind.none;
+    }
+
+    Label {
+        accessible-role: none;
+        x: 16px;
+        y: 16px;
+        text: "Categories";
+    }
+
+    Rectangle {
+        y: 46px;
+        height: 66px;
+        accessible-role: groupbox;
+        accessible-label: "Categories";
+
+        VerticalLayout {
+            padding-left: 16px;
+            spacing: 6px;
+
+            for row in 2: HorizontalLayout {
+                alignment: start;
+                spacing: 6px;
+
+                // The first three fit in the first row.
+                for column in row == 0 ? 3 : Model.categories.length - 3: Chip {
+                    property <int> index: row * 3 + column;
+                    width: 24px + size.preferred-width;
+                    choice: Model.categories[self.index];
+                    accessible-role: checkbox;
+                    activated => { Model.set-category(self.index); }
+
+                    size := Label {
+                        accessible-role: none;
+                        visible: false;
+                        text: parent.choice.short;
+                        font-size: 13px;
+                    }
+                }
+            }
+        }
+    }
+
+    Label {
+        accessible-role: none;
+        x: 16px;
+        y: 139px;
+        text: "Quality";
+    }
+
+    quality := MenuButton {
+        y: 134px;
+        name: "Quality";
+        value: Model.quality;
+        activated => {
+            root.with-keyboard = self.focused;
+            root.open-menu = Menu-Kind.quality;
+        }
+    }
+
+    Label {
+        accessible-role: none;
+        x: 16px;
+        y: 185px;
+        text: "Theme";
+    }
+
+    theme := MenuButton {
+        y: 180px;
+        name: "Theme";
+        value: Model.theme;
+        activated => {
+            root.with-keyboard = self.focused;
+            root.open-menu = Menu-Kind.theme;
+        }
+    }
+
+    Label {
+        accessible-role: none;
+        x: 16px;
+        y: 231px;
+        text: "Start at login";
+    }
+
+    Control {
+        label: "Start at login";
+        x: 268px;
+        y: 228px;
+        width: 44px;
+        height: 26px;
+        border-radius: 13px;
+        focus-color: Model.login ? Colors.text : Colors.accent;
+        background: Model.login ? Colors.accent : Colors.track;
+        accessible-role: switch;
+        accessible-checkable: true;
+        accessible-checked: Model.login;
+        activated => { Model.toggle-login(); }
+
+        Rectangle {
+            x: Model.login ? 21px : 3px;
+            width: 20px;
+            height: 20px;
+            border-radius: 10px;
+            background: #ffffff;
+        }
+    }
+
+    back := TextButton {
+        x: 8px;
+        width: 48px;
+        label: "Back";
+        activated => {
+            root.close(self.focused);
+        }
+    }
+
+    TextButton {
+        x: 222px;
+        width: 98px;
+        label: "Mue Website";
+        activated => { Model.open-website(); }
+    }
+
+    if root.has-menu: TouchArea {
+        clicked => { root.close-menu(); }
+
+        Options {
+            property <bool> is-quality: root.open-menu == Menu-Kind.quality;
+            // Covers the button that opened it.
+            y: self.is-quality ? 130px : 176px;
+            name: self.is-quality ? "Quality" : "Theme";
+            with-keyboard: root.with-keyboard;
+            choices: self.is-quality ? Model.qualities : Model.themes;
+            chosen(index) => {
+                if (self.is-quality) {
+                    Model.set-quality(index);
+                } else {
+                    Model.set-theme(index);
+                }
+                root.close-menu();
+            }
+        }
+    }
+}

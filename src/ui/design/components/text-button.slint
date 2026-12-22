@@ -1,0 +1,18 @@
+import { Colors } from "@design/components/colors.slint";
+import { Control } from "@design/components/control.slint";
+import { Label } from "@design/components/label.slint";
+
+export component TextButton inherits Control {
+    in property <color> text-color: self.hover ? Colors.text : Colors.muted-text;
+    y: 301px;
+    height: 32px;
+    border-radius: 8px;
+    background: self.hover ? Colors.card-hover : Colors.card;
+
+    Label {
+        accessible-role: none;
+        text: root.label;
+        font-size: 13px;
+        color: root.text-color;
+    }
+}

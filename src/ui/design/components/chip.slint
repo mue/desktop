@@ -1,0 +1,22 @@
+import { Choice } from "@design/model.slint";
+import { Colors } from "@design/components/colors.slint";
+import { Control } from "@design/components/control.slint";
+import { Label } from "@design/components/label.slint";
+
+export component Chip inherits Control {
+    in property <Choice> choice;
+    label: root.choice.label;
+    focus-color: root.choice.on ? Colors.on : Colors.accent;
+    height: 30px;
+    border-radius: 15px;
+    background: root.choice.on ? Colors.on : Colors.muted;
+    accessible-checkable: true;
+    accessible-checked: root.choice.on;
+
+    Label {
+        accessible-role: none;
+        text: root.choice.short;
+        font-size: 13px;
+        color: root.choice.on ? Colors.on-text : root.hover ? Colors.text : Colors.muted-text;
+    }
+}

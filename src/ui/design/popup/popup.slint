@@ -1,0 +1,70 @@
+// The window that opens from the tray icon.
+
+import "@assets/fonts/LexendDeca.ttf";
+import { Model } from "@design/model.slint";
+import { Colors } from "@design/components/colors.slint";
+import { MainPage } from "@design/popup/main-page.slint";
+import { SettingsPage } from "@design/popup/settings-page.slint";
+
+export component Popup inherits Window {
+    property <bool> settings-open;
+
+    title: "Mue";
+    icon: @image-url("@assets/img/icon.png");
+    width: 328px;
+    height: 341px;
+    no-frame: true;
+    always-on-top: true;
+    background: Colors.card;
+    default-font-family: "Lexend Deca";
+    default-font-weight: 500;
+    forward-focus: keys;
+
+    // Each time the popup opens, it starts from the beginning.
+    public function reset() {
+        root.settings-open = false;
+        settings.reset();
+        keys.focus();
+    }
+
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (settings.has-menu) {
+                    settings.close-menu();
+                } else {
+                    Model.close-popup();
+                }
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            y: 292px;
+            height: 1px;
+            background: Colors.border;
+        }
+
+        main := MainPage {
+            visible: !root.settings-open;
+            open-settings(with-keyboard) => {
+                if (with-keyboard) {
+                    settings.focus-back();
+                }
+                root.settings-open = true;
+            }
+        }
+
+        settings := SettingsPage {
+            visible: root.settings-open;
+            close(with-keyboard) => {
+                if (with-keyboard) {
+                    main.focus-settings();
+                }
+                root.settings-open = false;
+            }
+        }
+    }
+}

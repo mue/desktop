@@ -1,5 +1,3 @@
-//! Writes problems to log.txt in the data directory, as release builds have no console.
-
 use std::{
     fs::{self, File},
     panic,
@@ -15,7 +13,7 @@ pub fn start(data_dir: &Path) {
     if fs::metadata(&path).is_ok_and(|file| file.len() > MAX_SIZE) {
         let _ = fs::remove_file(&path);
     }
-    // The app still works without a log.
+
     if let Ok(file) = File::options().create(true).append(true).open(path) {
         let config = ConfigBuilder::new()
             .set_time_format_rfc3339()
@@ -29,5 +27,6 @@ pub fn start(data_dir: &Path) {
         log::error!("{info}");
         default_hook(info);
     }));
+
     log::info!("started version {}", env!("CARGO_PKG_VERSION"));
 }

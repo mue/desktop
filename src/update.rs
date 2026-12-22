@@ -1,5 +1,3 @@
-//! Finds out whether there is a newer version. Installing it is left to the user.
-
 use std::error::Error;
 
 use semver::Version;
@@ -13,7 +11,6 @@ struct Release {
     tag_name: String,
 }
 
-/// Returns the latest version if it is newer than this one.
 pub fn check() -> Result<Option<String>, Box<dyn Error>> {
     let release: Release = crate::photo::agent()
         .get(API_URL)

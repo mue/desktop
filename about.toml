@@ -1,8 +1,10 @@
 # Used by cargo-about to list the licences of the dependencies.
 targets = [
     "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
     "aarch64-apple-darwin",
     "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
 ]
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
@@ -15,6 +17,7 @@ accepted = [
     "CC0-1.0",
     "CDLA-Permissive-2.0",
     "ISC",
+    "LicenseRef-Slint-Royalty-free-2.0",
     "MPL-2.0",
     "OpenSSL",
     "Unicode-3.0",

@@ -1,0 +1,23 @@
+import { Model } from "@design/model.slint";
+import { Colors } from "@design/components/colors.slint";
+
+export component Glass inherits Rectangle {
+    in property <bool> bright;
+    y: 136px;
+    height: 48px;
+    border-radius: 12px;
+    clip: true;
+
+    Image {
+        x: -root.x;
+        y: -root.y;
+        width: 328px;
+        height: 196px;
+        source: Model.blurred-photo;
+        accessible-role: none;
+    }
+
+    Rectangle {
+        background: Colors.glass.with-alpha(root.bright ? 0.85 : 0.7);
+    }
+}

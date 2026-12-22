@@ -1,0 +1,53 @@
+import { Colors } from "@design/components/colors.slint";
+
+export component Control inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <color> focus-color: Colors.accent;
+    out property <bool> hover: touch.has-hover && root.enabled;
+    out property <bool> focused: scope.has-focus;
+    callback activated();
+
+    public function take-focus() {
+        scope.focus();
+    }
+    function press() {
+        if (root.enabled) {
+            root.activated();
+        }
+    }
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        scope.focus();
+        root.press();
+    }
+
+    touch := TouchArea {
+        mouse-cursor: root.enabled ? pointer : not-allowed;
+        clicked => { root.press(); }
+    }
+
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space) {
+                if (!event.repeat) {
+                    root.press();
+                }
+                return accept;
+            }
+            reject
+        }
+    }
+
+    @children
+
+    Rectangle {
+        border-radius: root.border-radius;
+        border-width: root.focused ? 2px : 0px;
+        border-color: root.focus-color;
+    }
+}

@@ -1,54 +1,106 @@
-//! The tray icon's menu and, except on Linux, the popup. Linux tray icons can only
-//! open a menu.
-
-mod menu;
+mod backend;
+mod image;
+mod model;
 #[cfg(not(target_os = "linux"))]
-mod popup;
+mod position;
+#[cfg(test)]
+mod tests;
 
-use tao::{event::Event, event_loop::EventLoopWindowTarget};
-use tray_icon::TrayIconBuilder;
+use std::time::{Duration, Instant};
 
-use crate::app::{Action, App, State, UserEvent};
+use slint::{
+    ComponentHandle, PlatformError,
+    winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent},
+};
+
+use crate::{
+    app::{State, UserEvent},
+    photo::Photo,
+    send,
+};
+
+slint::include_modules!();
+
+const HAS_MENU: bool = cfg!(target_os = "linux");
 
 pub struct Ui {
-    menu: menu::TrayMenu,
-    #[cfg(not(target_os = "linux"))]
-    popup: popup::TrayPopup,
+    tray: Tray,
+    popup: Popup,
+    loaded_photo: Option<Photo>,
+    closed_at: Option<Instant>,
 }
 
 impl Ui {
-    pub fn new(app: &App) -> Self {
-        Self {
-            menu: menu::TrayMenu::new(app),
-            #[cfg(not(target_os = "linux"))]
-            popup: popup::TrayPopup::new(app),
+    pub fn new() -> Result<Self, PlatformError> {
+        backend::select()?;
+        let tray = Tray::new()?;
+        let popup = Popup::new()?;
+
+        model::connect(&Model::get(&tray));
+        model::connect(&Model::get(&popup));
+
+        popup.window().on_winit_window_event(|_, event| {
+            if let WindowEvent::Focused(false) = event {
+                send(UserEvent::ClosePopup);
+            }
+            EventResult::Propagate
+        });
+
+        tray.show()?;
+        Ok(Self {
+            tray,
+            popup,
+            loaded_photo: None,
+            closed_at: None,
+        })
+    }
+
+    pub fn open_popup(&mut self, state: &State) {
+        let just_closed = self
+            .closed_at
+            .is_some_and(|time| time.elapsed() < Duration::from_millis(400));
+
+        if HAS_MENU || just_closed || self.popup.window().is_visible() {
+            return;
+        }
+
+        self.popup.invoke_reset();
+        #[cfg(not(target_os = "linux"))]
+        position::place(self.popup.window());
+
+        if let Err(error) = self.popup.show() {
+            log::error!("could not open the popup: {error}");
+        }
+
+        self.popup
+            .window()
+            .with_winit_window(|window| window.focus_window());
+        self.update(state);
+    }
+
+    pub fn close_popup(&mut self) {
+        if self.popup.window().is_visible() {
+            let _ = self.popup.hide();
+            self.closed_at = Some(Instant::now());
         }
     }
 
-    /// Right-clicking opens the menu, which works with screen readers, unlike the popup.
-    pub fn attach(&self, builder: TrayIconBuilder) -> TrayIconBuilder {
-        builder
-            .with_menu(self.menu.context_menu())
-            .with_menu_on_left_click(cfg!(target_os = "linux"))
-    }
-
-    /// Choices from the menu arrive as `UserEvent::Action` instead.
-    #[cfg_attr(target_os = "linux", allow(unused_variables))]
-    pub fn handle(
-        &mut self,
-        event: &Event<UserEvent>,
-        target: &EventLoopWindowTarget<UserEvent>,
-        state: &State,
-    ) -> Option<Action> {
-        #[cfg(not(target_os = "linux"))]
-        return self.popup.handle(event, target, state);
-        #[cfg(target_os = "linux")]
-        None
-    }
-
     pub fn update(&mut self, state: &State) {
-        self.menu.update(state);
-        #[cfg(not(target_os = "linux"))]
-        self.popup.update(state);
+        model::fill(&Model::get(&self.tray), state);
+        model::fill(&Model::get(&self.popup), state);
+
+        if self.popup.window().is_visible() && self.loaded_photo != state.photo {
+            self.loaded_photo = state.photo.clone();
+            let (photo, blurred) = state
+                .photo
+                .as_ref()
+                .and_then(image::load)
+                .unwrap_or_default();
+
+            let model = Model::get(&self.popup);
+
+            model.set_photo(photo);
+            model.set_blurred_photo(blurred);
+        }
     }
 }

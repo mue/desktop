@@ -1,0 +1,8 @@
+{
+    "main": "src/ui/design/ui.slint",
+    "edition": "1.19",
+    "library-paths": {
+        "assets": "assets",
+        "design": "src/ui/design"
+    }
+}

@@ -1,0 +1,34 @@
+import { Colors } from "@design/components/colors.slint";
+import { Control } from "@design/components/control.slint";
+import { Label } from "@design/components/label.slint";
+
+export component MenuButton inherits Control {
+    in property <string> name;
+    in property <string> value;
+    label: root.name + ": " + root.value;
+    x: 192px;
+    width: 120px;
+    height: 30px;
+    border-radius: 15px;
+    background: Colors.muted;
+    accessible-expandable: true;
+    accessible-expanded: false;
+    accessible-action-expand => {
+        root.take-focus();
+        root.activated();
+    }
+
+    Label {
+        accessible-role: none;
+        x: 14px;
+        text: root.value;
+        font-size: 13px;
+    }
+
+    Image {
+        x: 96px;
+        source: @image-url("@assets/img/chevron.svg");
+        colorize: Colors.muted-text;
+        accessible-role: none;
+    }
+}

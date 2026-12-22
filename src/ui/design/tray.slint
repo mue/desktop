@@ -1,0 +1,76 @@
+import { Model } from "@design/model.slint";
+
+export component Tray inherits SystemTrayIcon {
+    icon: @image-url("@assets/img/tray.png");
+    tooltip: "Mue";
+    clicked => { Model.open-popup(); }
+
+    if Model.has-menu: Menu {
+        MenuItem {
+            title: Model.title + (Model.subtitle == "" ? "" : " - " + Model.subtitle);
+            enabled: false;
+        }
+
+        if Model.update != "": MenuItem {
+            title: "Get version " + Model.update;
+            activated => { Model.open-update(); }
+        }
+
+        MenuItem {
+            title: "Change wallpaper";
+            enabled: !Model.changing;
+            activated => { Model.change(); }
+        }
+
+        MenuSeparator { }
+
+        Menu {
+            title: "Change every";
+            for choice[index] in Model.intervals: MenuItem {
+                title: choice.label;
+                checkable: true;
+                checked: choice.on;
+                activated => { Model.set-interval(index); }
+            }
+        }
+
+        Menu {
+            title: "Categories";
+            for choice[index] in Model.categories: MenuItem {
+                title: choice.label;
+                checkable: true;
+                checked: choice.on;
+                activated => { Model.set-category(index); }
+            }
+        }
+
+        Menu {
+            title: "Quality";
+            for choice[index] in Model.qualities: MenuItem {
+                title: choice.label;
+                checkable: true;
+                checked: choice.on;
+                activated => { Model.set-quality(index); }
+            }
+        }
+
+        MenuItem {
+            title: "Start at login";
+            checkable: true;
+            checked: Model.login;
+            activated => { Model.toggle-login(); }
+        }
+
+        MenuSeparator { }
+
+        MenuItem {
+            title: "Mue Website";
+            activated => { Model.open-website(); }
+        }
+
+        MenuItem {
+            title: "Quit";
+            activated => { Model.quit(); }
+        }
+    }
+}

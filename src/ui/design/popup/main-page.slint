@@ -1,0 +1,125 @@
+import { Model } from "@design/model.slint";
+import { Chip } from "@design/components/chip.slint";
+import { Colors } from "@design/components/colors.slint";
+import { Control } from "@design/components/control.slint";
+import { Glass } from "@design/components/glass.slint";
+import { Label } from "@design/components/label.slint";
+import { TextButton } from "@design/components/text-button.slint";
+
+export component MainPage inherits Rectangle {
+    callback open-settings(with-keyboard: bool);
+
+    public function focus-settings() {
+        settings.take-focus();
+    }
+
+    Rectangle {
+        y: 0;
+        height: 196px;
+        background: #14110f;
+
+        Image {
+            width: 100%;
+            height: 100%;
+            source: Model.photo;
+            accessible-role: none;
+        }
+    }
+
+    Glass {
+        x: 12px;
+        width: min(max(title.preferred-width, subtitle.preferred-width), 224px) + 24px;
+        accessible-role: text;
+        accessible-label: Model.title + ". " + Model.subtitle;
+        accessible-live-region: polite;
+
+        title := Label {
+            accessible-role: none;
+            x: 12px;
+            y: Model.subtitle == "" ? 14px : 5px;
+            width: min(self.preferred-width, 224px);
+            text: Model.title;
+            color: Colors.glass-text;
+            overflow: elide;
+        }
+
+        subtitle := Label {
+            accessible-role: none;
+            x: 12px;
+            y: 23px;
+            width: min(self.preferred-width, 224px);
+            text: Model.subtitle;
+            font-size: 12px;
+            font-weight: 400;
+            color: Colors.glass-text.with-alpha(0.8);
+            overflow: elide;
+        }
+    }
+
+    Glass {
+        x: 268px;
+        width: 48px;
+        bright: change.hover;
+
+        change := Control {
+            label: "Change wallpaper";
+            border-radius: 12px;
+            enabled: !Model.changing;
+            activated => { Model.change(); }
+
+            Image {
+                width: 20px;
+                height: 20px;
+                source: @image-url("@assets/img/shuffle.svg");
+                colorize: Colors.glass-text.with-alpha(change.enabled ? 1 : 0.4);
+                accessible-role: none;
+            }
+        }
+    }
+
+    Label {
+        accessible-role: none;
+        x: 16px;
+        y: 214px;
+        text: "Change wallpaper every";
+    }
+
+    Rectangle {
+        y: 245px;
+        height: 30px;
+        accessible-role: radio-group;
+        accessible-label: "Change wallpaper every";
+
+        for choice[index] in Model.intervals: Chip {
+            x: 16px + index * 50.4px;
+            width: 44px;
+            choice: choice;
+            accessible-role: radio-button;
+            activated => { Model.set-interval(index); }
+        }
+    }
+
+    settings := TextButton {
+        x: 8px;
+        width: 68px;
+        label: "Settings";
+        activated => {
+            root.open-settings(self.focused);
+        }
+    }
+
+    if Model.update != "": TextButton {
+        x: 106px;
+        width: 140px;
+        label: "Update available";
+        text-color: Colors.accent;
+        activated => { Model.open-update(); }
+    }
+
+    TextButton {
+        x: 276px;
+        width: 44px;
+        label: "Quit";
+        activated => { Model.quit(); }
+    }
+}

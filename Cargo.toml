@@ -2,7 +2,7 @@
 name = "mue-desktop"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.92"
+rust-version = "1.95"
 description = "Sets your wallpaper to a Mue photo every so often"
 authors = ["The Mue Authors"]
 homepage = "https://muetab.com"
@@ -19,19 +19,31 @@ semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 simplelog = "0.12"
-tao = "0.38"
-tray-icon = "0.28"
+slint = { version = "~1.19", default-features = false, features = [
+    "accessibility",
+    "backend-winit",
+    "compat-1-2",
+    "renderer-software",
+    "std",
+    "system-tray",
+    "unstable-winit-030",
+] }
 ureq = { version = "3", features = ["json"] }
 wallpaper = "3"
 
-[target.'cfg(not(target_os = "linux"))'.dependencies]
-resvg = { version = "0.51", default-features = false, features = ["raster-images", "text"] }
-softbuffer = { version = "0.4", default-features = false }
-
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_UI_HiDpi",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSEvent", "NSScreen"] }
 
 [build-dependencies]
+slint-build = "~1.19"
 winresource = "0.1"
 
 [profile.release]
@@ -53,15 +65,10 @@ resources = [
 ]
 
 [package.metadata.packager.deb]
-depends = ["libgtk-3-0", "libayatana-appindicator3-1", "libxdo3"]
-
-[package.metadata.packager.appimage]
-# These are loaded while running, so they aren't found automatically.
-libs = ["libayatana-appindicator3.so.1"]
+depends = ["libfontconfig1", "libx11-6", "libx11-xcb1", "libxcursor1", "libxi6", "libxkbcommon0", "libxkbcommon-x11-0"]
 
 [package.metadata.packager.nsis]
 appdata-paths = ["$LOCALAPPDATA\\$IDENTIFIER"]
-# Installing an update runs the uninstaller with /P, which should keep start at login on.
 preinstall-section = """
 Section un.StartAtLogin
   ClearErrors
@@ -73,7 +80,6 @@ Section un.StartAtLogin
 SectionEnd
 """
 
-# The release workflow adds the signing identity to the end of this file.
 [package.metadata.packager.macos]
 background-app = true
 info-plist-path = "assets/macos/Info.plist"

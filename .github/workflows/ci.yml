@@ -20,7 +20,21 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install Linux libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+
+  slint-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the Slint formatter
+        run: |
+          curl -fsSL -o slint-lsp.tar.gz https://github.com/slint-ui/slint/releases/download/v1.19.1/slint-lsp-x86_64-unknown-linux-gnu.tar.gz
+          echo "a8a1aa5a023a3eaef4b97394db3e8037adf18a4bf14c48bf8dd961e0a0eb78ff  slint-lsp.tar.gz" | sha256sum -c
+          tar xzf slint-lsp.tar.gz -C "$RUNNER_TEMP"
+      # The formatter can't only check, so format the files and look for changes.
+      - run: |
+          find src -name '*.slint' -exec "$RUNNER_TEMP/slint-lsp/slint-lsp" format -i {} +
+          git diff --exit-code
