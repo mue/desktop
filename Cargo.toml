@@ -1,0 +1,36 @@
+[package]
+name = "mue-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+description = "Sets your wallpaper to a Mue photo every so often"
+authors = ["The Mue Authors"]
+homepage = "https://muetab.com"
+license = "MIT"
+repository = "https://github.com/mue/desktop"
+
+[dependencies]
+auto-launch = "0.6"
+dirs = "7"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+open = "5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tao = "0.38"
+tray-icon = "0.28"
+ureq = { version = "3", features = ["json"] }
+wallpaper = "3"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+resvg = { version = "0.51", default-features = false, features = ["raster-images", "text"] }
+softbuffer = { version = "0.4", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+lto = "thin"
+strip = true

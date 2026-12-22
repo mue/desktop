@@ -1,0 +1,138 @@
+<!-- The colours and components follow github.com/mue/website (app/globals.css).
+     view.rs fills in the {placeholders} and the hover, focus and on classes. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="328" height="341" class="{theme} {page}">
+  <style>
+    text { font-size: 14px; font-weight: 500; }
+    .small { font-size: 13px; }
+    .middle { text-anchor: middle; }
+    .card { fill: #ffffff; }
+    .text { fill: #14110f; }
+    .muted { fill: #f5f5f5; }
+    .muted-text { fill: #5f5f5f; }
+    .border { fill: #e7e3e9; }
+    .glass { fill: #ffffff; fill-opacity: 0.7; }
+    .glass-text { fill: #000000; }
+    .icon { fill: none; stroke: #000000; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #subtitle { font-size: 12px; font-weight: 400; fill-opacity: 0.8; }
+    .track { fill: #d4d4d4; }
+
+    .dark .card { fill: #151515; }
+    .dark .text { fill: #f5f3f1; }
+    .dark .muted { fill: #262626; }
+    .dark .muted-text { fill: #a0a0a0; }
+    .dark .border { fill: #2e2e2e; }
+    .dark .glass { fill: #000000; }
+    .dark .glass-text { fill: #ffffff; }
+    .dark .icon { stroke: #ffffff; }
+    .dark .track { fill: #484848; }
+
+    .hover .glass { fill-opacity: 0.85; }
+    .hover .muted-text { fill: #14110f; }
+    .hover .card { fill: #f5f5f5; }
+    .dark .hover .muted-text { fill: #f5f3f1; }
+    .dark .hover .card { fill: #262626; }
+    .focus .area { stroke: #ff5c25; stroke-width: 2; }
+    .disabled .icon { stroke-opacity: 0.4; }
+
+    .on .muted { fill: #14110f; }
+    .on .muted-text { fill: #ffffff; }
+    .dark .on .muted { fill: #f5f3f1; }
+    .dark .on .muted-text { fill: #151515; }
+
+    .on .track { fill: #ff5c25; }
+    .on.focus .area { stroke: #14110f; }
+    .dark .on.focus .area { stroke: #f5f3f1; }
+    .on .knob-off, .knob-on { display: none; }
+    .on .knob-on { display: inline; }
+
+    .menu { fill: #ffffff; stroke: #dcd8de; }
+    .dark .menu { fill: #151515; stroke: #484848; }
+    .chevron { stroke-width: 1.5; stroke: #5f5f5f; }
+    .dark .chevron { stroke: #a0a0a0; }
+    .check { stroke: #ff5c25; }
+    .dark .check { stroke: #ff5c25; }
+    .check, .quality-menu, .theme-menu { display: none; }
+    .on .check, .quality .quality-menu, .theme .theme-menu { display: inline; }
+    .main .settings-page, .settings .main-page { display: none; }
+  </style>
+  <defs>
+    <filter id="blur" x="0" y="0" width="1" height="1"><feGaussianBlur stdDeviation="15" edgeMode="duplicate"/></filter>
+    <clipPath id="glass">
+      <rect x="12" y="136" width="{info_width}" height="48" rx="12"/>
+      <rect x="268" y="136" width="48" height="48" rx="12"/>
+    </clipPath>
+  </defs>
+
+  <rect class="card" width="328" height="341"/>
+  <rect class="border" y="292" width="328" height="1"/>
+
+  <g class="main-page">
+    <rect fill="#14110f" width="328" height="196"/>
+    <image href="photo" width="328" height="196"/>
+    <g clip-path="url(#glass)"><image href="photo" width="328" height="196" filter="url(#blur)"/></g>
+
+    <rect class="glass" x="12" y="136" width="{info_width}" height="48" rx="12"/>
+    <text id="title" class="glass-text" x="24" y="{title_y}">{title}</text>
+    <text id="subtitle" class="glass-text" x="24" y="174">{subtitle}</text>
+    <g id="change">
+      <rect class="area glass" x="268" y="136" width="48" height="48" rx="12"/>
+      <!-- The shuffle icon from Lucide -->
+      <path class="icon" transform="translate(282 150) scale(0.8333)" d="m18 14 4 4-4 4M18 2l4 4-4 4M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22M2 6h1.972a4 4 0 0 1 3.6 2.2M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/>
+    </g>
+
+    <text class="text" x="16" y="229">Change wallpaper every</text>
+    <g id="15m"><rect class="area muted" x="16" y="245" width="44" height="30" rx="15"/><text class="small middle muted-text" x="38" y="264.5">15m</text></g>
+    <g id="30m"><rect class="area muted" x="66.4" y="245" width="44" height="30" rx="15"/><text class="small middle muted-text" x="88.4" y="264.5">30m</text></g>
+    <g id="1h"><rect class="area muted" x="116.8" y="245" width="44" height="30" rx="15"/><text class="small middle muted-text" x="138.8" y="264.5">1h</text></g>
+    <g id="3h"><rect class="area muted" x="167.2" y="245" width="44" height="30" rx="15"/><text class="small middle muted-text" x="189.2" y="264.5">3h</text></g>
+    <g id="6h"><rect class="area muted" x="217.6" y="245" width="44" height="30" rx="15"/><text class="small middle muted-text" x="239.6" y="264.5">6h</text></g>
+    <g id="1d"><rect class="area muted" x="268" y="245" width="44" height="30" rx="15"/><text class="small middle muted-text" x="290" y="264.5">1d</text></g>
+    <g id="open-settings"><rect class="area card" x="8" y="301" width="68" height="32" rx="8"/><text class="small middle muted-text" x="42" y="321.5">Settings</text></g>
+    <g id="quit"><rect class="area card" x="276" y="301" width="44" height="32" rx="8"/><text class="small middle muted-text" x="298" y="321.5">Quit</text></g>
+  </g>
+
+  <g class="settings-page">
+    <text class="text" x="16" y="31">Categories</text>
+    <g id="all"><rect class="area muted" x="16" y="46" width="44" height="30" rx="15"/><text class="small middle muted-text" x="38" y="65.5">All</text></g>
+    <g id="architecture"><rect class="area muted" x="66" y="46" width="106" height="30" rx="15"/><text class="small middle muted-text" x="119" y="65.5">Architecture</text></g>
+    <g id="landscapes"><rect class="area muted" x="178" y="46" width="100" height="30" rx="15"/><text class="small middle muted-text" x="228" y="65.5">Landscapes</text></g>
+    <g id="plants"><rect class="area muted" x="16" y="82" width="66" height="30" rx="15"/><text class="small middle muted-text" x="49" y="101.5">Plants</text></g>
+    <g id="animals"><rect class="area muted" x="88" y="82" width="76" height="30" rx="15"/><text class="small middle muted-text" x="126" y="101.5">Animals</text></g>
+    <text class="text" x="16" y="154">Quality</text>
+    <g id="quality">
+      <rect class="area muted" x="192" y="134" width="120" height="30" rx="15"/>
+      <text class="small text" x="206" y="153.5">{quality}</text>
+      <path class="icon chevron" d="M289 147l4 4 4-4"/>
+    </g>
+    <text class="text" x="16" y="200">Theme</text>
+    <g id="theme">
+      <rect class="area muted" x="192" y="180" width="120" height="30" rx="15"/>
+      <text class="small text" x="206" y="199.5">{theme_name}</text>
+      <path class="icon chevron" d="M289 193l4 4 4-4"/>
+    </g>
+    <g id="login">
+      <text class="text" x="16" y="246">Start at login</text>
+      <rect class="area track" x="268" y="228" width="44" height="26" rx="13"/>
+      <circle class="knob-off" cx="281" cy="241" r="10" fill="#ffffff"/>
+      <circle class="knob-on" cx="299" cy="241" r="10" fill="#ffffff"/>
+    </g>
+    <g id="close-settings"><rect class="area card" x="8" y="301" width="48" height="32" rx="8"/><text class="small middle muted-text" x="32" y="321.5">Back</text></g>
+    <g id="website"><rect class="area card" x="222" y="301" width="98" height="32" rx="8"/><text class="small middle muted-text" x="271" y="321.5">Mue Website</text></g>
+
+    <!-- The open menu covers its button -->
+    <g class="quality-menu">
+      <rect class="menu" x="188" y="130" width="128" height="128" rx="12"/>
+      <g id="original"><rect class="area card" x="192" y="134" width="120" height="30" rx="8"/><text class="small text" x="206" y="153.5">Original</text><path class="icon check" d="M288 149l3.5 3.5 6.5-7"/></g>
+      <g id="high"><rect class="area card" x="192" y="164" width="120" height="30" rx="8"/><text class="small text" x="206" y="183.5">High</text><path class="icon check" d="M288 179l3.5 3.5 6.5-7"/></g>
+      <g id="normal"><rect class="area card" x="192" y="194" width="120" height="30" rx="8"/><text class="small text" x="206" y="213.5">Normal</text><path class="icon check" d="M288 209l3.5 3.5 6.5-7"/></g>
+      <g id="datasaver"><rect class="area card" x="192" y="224" width="120" height="30" rx="8"/><text class="small text" x="206" y="243.5">Data saver</text><path class="icon check" d="M288 239l3.5 3.5 6.5-7"/></g>
+    </g>
+    <g class="theme-menu">
+      <rect class="menu" x="188" y="176" width="128" height="98" rx="12"/>
+      <g id="auto"><rect class="area card" x="192" y="180" width="120" height="30" rx="8"/><text class="small text" x="206" y="199.5">Auto</text><path class="icon check" d="M288 195l3.5 3.5 6.5-7"/></g>
+      <g id="light"><rect class="area card" x="192" y="210" width="120" height="30" rx="8"/><text class="small text" x="206" y="229.5">Light</text><path class="icon check" d="M288 225l3.5 3.5 6.5-7"/></g>
+      <g id="dark"><rect class="area card" x="192" y="240" width="120" height="30" rx="8"/><text class="small text" x="206" y="259.5">Dark</text><path class="icon check" d="M288 255l3.5 3.5 6.5-7"/></g>
+    </g>
+  </g>
+
+</svg>
