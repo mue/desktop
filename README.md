@@ -55,8 +55,8 @@ To build an installer yourself:
 ```
 cargo install --locked cargo-packager
 cargo install --locked cargo-about --features cli
-cargo about generate about.hbs -o target/THIRD-PARTY-LICENSES.txt
 cargo build --release
+cargo about generate about.hbs -o target/THIRD-PARTY-LICENSES.txt
 cargo packager --release
 ```
 
