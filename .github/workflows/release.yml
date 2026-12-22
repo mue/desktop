@@ -1,0 +1,77 @@
+# Pushing a tag such as v0.1.0 builds the installers and adds them to a draft release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check that the tag matches Cargo.toml
+        run: grep -qxF "version = \"${TAG#v}\"" Cargo.toml
+      - run: gh release view "$TAG" || gh release create "$TAG" --draft --verify-tag --generate-notes
+
+  build:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, formats: nsis }
+          - { os: macos-latest, target: aarch64-apple-darwin, formats: dmg }
+          - { os: macos-latest, target: x86_64-apple-darwin, formats: dmg }
+          # An older version, so that the app also runs on older distributions.
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, formats: "deb,appimage" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
+      - name: Install tools
+        run: |
+          rustup target add ${{ matrix.target }}
+          cargo install --locked cargo-about@0.9.3 --features cli
+          cargo install --locked cargo-packager@0.11.8
+      - name: Build
+        run: |
+          cargo about generate --locked --fail about.hbs -o target/THIRD-PARTY-LICENSES.txt
+          cargo build --release --locked --target ${{ matrix.target }}
+      # Without these secrets, the macOS app is not signed.
+      - name: Set up macOS signing
+        if: runner.os == 'macOS'
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$APPLE_SIGNING_IDENTITY" ]; then exit; fi
+          echo "signing-identity = \"$APPLE_SIGNING_IDENTITY\"" >> Cargo.toml
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            printf '%s<<END_OF_VALUE\n%s\nEND_OF_VALUE\n' "$name" "${!name}" >> "$GITHUB_ENV"
+          done
+      - run: cargo packager --release --target ${{ matrix.target }} --formats ${{ matrix.formats }}
+      - name: Upload
+        run: |
+          shopt -s nullglob
+          gh release upload "$TAG" --clobber dist/*.exe dist/*.dmg dist/*.deb dist/*.AppImage

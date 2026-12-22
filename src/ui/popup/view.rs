@@ -37,6 +37,7 @@ pub static CONTROLS: LazyLock<Vec<(&str, Action)>> = LazyLock::new(|| {
     controls.push(("theme", Action::Open(THEME_MENU)));
     controls.extend(THEMES.map(|(id, _)| (id, Action::SetTheme(id))));
     controls.push(("open-settings", Action::Open(SETTINGS)));
+    controls.push(("update", Action::Update));
     controls.push(("login", Action::ToggleLogin));
     controls.push(("close-settings", Action::Open(MAIN)));
     controls.push(("website", Action::Website));
@@ -105,6 +106,14 @@ impl View {
         let mut svg = DESIGN
             .replace("{theme}", theme)
             .replace("{page}", self.page)
+            .replace(
+                "{update}",
+                if state.update.is_some() {
+                    "has-update"
+                } else {
+                    ""
+                },
+            )
             .replace("{quality}", label(&QUALITIES, &state.settings.quality))
             .replace("{theme_name}", label(&THEMES, &state.settings.theme))
             .replace(
@@ -195,7 +204,7 @@ impl FontResolver for Lexend {
     }
 
     fn load(&self, _: FontKey) -> Option<FontData> {
-        let font: &[u8] = include_bytes!("../../assets/fonts/LexendDeca.ttf");
+        let font: &[u8] = include_bytes!("../../../assets/fonts/LexendDeca.ttf");
         Some(FontData::new(font, 0))
     }
 }
@@ -218,6 +227,15 @@ mod tests {
         assert_eq!(action_at(&view, 38.0, 260.0), Some(Action::SetInterval(15)));
         assert_eq!(action_at(&view, 42.0, 317.0), Some(Action::Open(SETTINGS)));
         assert_eq!(action_at(&view, 298.0, 317.0), Some(Action::Quit));
+
+        // The update button only shows when there is one.
+        assert_eq!(action_at(&view, 176.0, 317.0), None);
+        let updated = State {
+            update: Some("1.0.0".into()),
+            ..State::default()
+        };
+        view.draw(&updated);
+        assert_eq!(action_at(&view, 176.0, 317.0), Some(Action::Update));
 
         view.page = SETTINGS;
         view.draw(&state);

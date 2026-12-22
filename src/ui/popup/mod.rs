@@ -19,7 +19,7 @@ use tao::{
     keyboard::{Key, ModifiersState},
     window::{CursorIcon, Theme, Window, WindowBuilder},
 };
-use tray_icon::{MouseButtonState, Rect, TrayIconBuilder, TrayIconEvent};
+use tray_icon::{MouseButtonState, Rect, TrayIconEvent};
 
 use crate::app::{Action, App, State, UserEvent};
 use view::{CONTROLS, SETTINGS, View};
@@ -27,21 +27,17 @@ use view::{CONTROLS, SETTINGS, View};
 /// Gap between the popup, the tray icon and the edges of the screen.
 const MARGIN: f64 = 12.0;
 
-pub struct Ui {
+pub struct TrayPopup {
     popup: Option<Popup>,
     closed_at: Option<Instant>,
 }
 
-impl Ui {
+impl TrayPopup {
     pub fn new(app: &App) -> Self {
         let proxy = app.proxy.clone();
         TrayIconEvent::set_event_handler(Some(move |event| {
             // Mouse movement would otherwise wake the app constantly.
-            if let TrayIconEvent::Click {
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
+            if let TrayIconEvent::Click { .. } = event {
                 let _ = proxy.send_event(UserEvent::Tray(event));
             }
         }));
@@ -51,10 +47,6 @@ impl Ui {
         }
     }
 
-    pub fn attach(&self, builder: TrayIconBuilder) -> TrayIconBuilder {
-        builder
-    }
-
     pub fn handle(
         &mut self,
         event: &Event<UserEvent>,
@@ -62,7 +54,12 @@ impl Ui {
         state: &State,
     ) -> Option<Action> {
         match event {
-            Event::UserEvent(UserEvent::Tray(TrayIconEvent::Click { rect, .. })) => {
+            Event::UserEvent(UserEvent::Tray(TrayIconEvent::Click {
+                rect,
+                button: tray_icon::MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            })) => {
                 // Clicking the icon while the popup is open takes its focus, which has
                 // already closed it by now. Don't open it again.
                 let just_closed = self
@@ -71,7 +68,7 @@ impl Ui {
                 if self.popup.is_none() && !just_closed {
                     match Popup::open(target, *rect, state) {
                         Ok(popup) => self.popup = Some(popup),
-                        Err(error) => eprintln!("could not open the popup: {error}"),
+                        Err(error) => log::error!("could not open the popup: {error}"),
                     }
                 }
                 None
@@ -82,7 +79,8 @@ impl Ui {
             }
             Event::WindowEvent { event, .. } => {
                 let response = self.popup.as_mut()?.handle(event, state);
-                if let Response::Close | Response::Act(Action::Website) = response {
+                if let Response::Close | Response::Act(Action::Website | Action::Update) = response
+                {
                     self.popup = None;
                     self.closed_at = Some(Instant::now());
                 }

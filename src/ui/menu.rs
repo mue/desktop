@@ -1,7 +1,5 @@
-use tao::{event::Event, event_loop::EventLoopWindowTarget};
-use tray_icon::{
-    TrayIconBuilder,
-    menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu},
+use tray_icon::menu::{
+    CheckMenuItem, ContextMenu, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu,
 };
 
 use crate::{
@@ -10,14 +8,16 @@ use crate::{
 };
 
 /// A normal tray menu.
-pub struct Ui {
+pub struct TrayMenu {
     menu: Menu,
     status: MenuItem,
     change: MenuItem,
+    /// Only in the menu once there is an update.
+    update: MenuItem,
     options: Vec<(CheckMenuItem, Action)>,
 }
 
-impl Ui {
+impl TrayMenu {
     pub fn new(app: &App) -> Self {
         let proxy = app.proxy.clone();
         let status = MenuItem::new("", false, None);
@@ -30,6 +30,7 @@ impl Ui {
             .extend(CATEGORIES.map(|(name, label)| option(label, Action::ToggleCategory(name))));
         let qualities = QUALITIES.map(|(name, label)| option(label, Action::SetQuality(name)));
         let login = option("Start at login", Action::ToggleLogin);
+        let update = MenuItem::new("", true, None);
         let website = MenuItem::new("Mue Website", true, None);
         let quit = MenuItem::new("Quit", true, None);
         let menu = Menu::with_items(&[
@@ -52,6 +53,7 @@ impl Ui {
         options.extend(qualities);
         let mut actions = vec![
             (change.id().clone(), Action::Change),
+            (update.id().clone(), Action::Update),
             (website.id().clone(), Action::Website),
             (quit.id().clone(), Action::Quit),
         ];
@@ -70,24 +72,15 @@ impl Ui {
             menu,
             status,
             change,
+            update,
             options,
         };
         ui.update(&app.state);
         ui
     }
 
-    pub fn attach(&self, builder: TrayIconBuilder) -> TrayIconBuilder {
-        builder.with_menu(Box::new(self.menu.clone()))
-    }
-
-    /// Choices arrive as `UserEvent::Action`, so there is nothing to handle here.
-    pub fn handle(
-        &mut self,
-        _: &Event<UserEvent>,
-        _: &EventLoopWindowTarget<UserEvent>,
-        _: &State,
-    ) -> Option<Action> {
-        None
+    pub fn context_menu(&self) -> Box<dyn ContextMenu> {
+        Box::new(self.menu.clone())
     }
 
     pub fn update(&mut self, state: &State) {
@@ -97,6 +90,14 @@ impl Ui {
         } else {
             format!("{title} - {subtitle}")
         });
+        if let Some(version) = &state.update {
+            if self.update.text().is_empty() {
+                self.menu
+                    .insert(&self.update, 2)
+                    .expect("could not add to menu");
+            }
+            self.update.set_text(format!("Get version {version}"));
+        }
         self.change.set_enabled(state.is_enabled(Action::Change));
         for (item, action) in &self.options {
             item.set_checked(state.is_on(*action));

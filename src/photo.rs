@@ -10,7 +10,7 @@ use std::{
 };
 
 use image::{DynamicImage, codecs::jpeg::JpegEncoder, imageops::FilterType};
-use serde_json::{Value, json};
+use serde::{Deserialize, Serialize};
 
 const API_URL: &str = "https://api.muetab.com/v2/images/random";
 const THUMBNAIL_SIZE: (u32, u32) = (656, 392);
@@ -28,18 +28,37 @@ pub struct Photo {
     pub photographer: Option<String>,
 }
 
+/// The parts of the API's response that are used.
+#[derive(Deserialize)]
+struct ApiPhoto {
+    id: String,
+    file: String,
+    photographer: Option<String>,
+    location: Option<ApiLocation>,
+}
+
+#[derive(Deserialize)]
+struct ApiLocation {
+    name: Option<String>,
+}
+
+/// The contents of info.json.
+#[derive(Default, Serialize, Deserialize)]
+struct Info {
+    query: String,
+    location: Option<String>,
+    photographer: Option<String>,
+}
+
 impl Photo {
     fn load(dir: PathBuf) -> Option<Self> {
-        let info: Value = serde_json::from_slice(&fs::read(dir.join("info.json")).ok()?).ok()?;
+        let info: Info = serde_json::from_slice(&fs::read(dir.join("info.json")).ok()?).ok()?;
         // The API leaves unknown locations empty.
-        let text = |key: &str| {
-            let text = info[key].as_str().filter(|text| !text.is_empty());
-            text.map(str::to_owned)
-        };
+        let known = |text: &String| !text.is_empty();
         Some(Self {
-            query: text("query")?,
-            location: text("location"),
-            photographer: text("photographer"),
+            query: info.query,
+            location: info.location.filter(known),
+            photographer: info.photographer.filter(known),
             dir,
         })
     }
@@ -48,7 +67,9 @@ impl Photo {
     pub fn current(data_dir: &Path) -> Option<Self> {
         entries(&data_dir.join("photos"))
             .into_iter()
-            .find_map(Self::load)
+            .filter_map(Self::load)
+            // There are two if the app closed while changing the wallpaper.
+            .min_by_key(Self::age)
     }
 
     #[cfg_attr(target_os = "linux", allow(dead_code))]
@@ -65,25 +86,13 @@ impl Photo {
     pub fn set_as_wallpaper(&self) -> Result<()> {
         let path = self.dir.join("photo.jpg");
         let path = path.to_str().ok_or("photo path is not valid UTF-8")?;
-        wallpaper::set_from_path(path)?;
-        #[cfg(target_os = "linux")]
-        set_gnome_dark_wallpaper(path);
-        Ok(())
+        crate::wallpaper::set(path)
     }
 }
 
-/// GNOME has a separate wallpaper for dark mode, which the wallpaper crate doesn't
-/// set. Other desktops don't have this setting, so failing is fine.
-#[cfg(target_os = "linux")]
-fn set_gnome_dark_wallpaper(path: &str) {
-    let _ = std::process::Command::new("gsettings")
-        .args(["set", "org.gnome.desktop.background", "picture-uri-dark"])
-        .arg(format!("file://{path}"))
-        .status();
-}
-
-/// Makes the next photo the current one, downloading it first if none are ready.
-pub fn advance(data_dir: &Path, query: &str) -> Result<Photo> {
+/// Makes the next photo the current one, downloading it first if none are ready. `set`
+/// makes it the wallpaper. If that fails, the old photo stays the current one.
+pub fn advance(data_dir: &Path, query: &str, set: impl FnOnce(&Photo) -> Result<()>) -> Result<()> {
     if queue(data_dir, query).is_empty() {
         download(data_dir, query)?;
     }
@@ -99,12 +108,24 @@ pub fn advance(data_dir: &Path, query: &str) -> Result<Photo> {
         .open(dir.join("info.json"))?
         .set_modified(SystemTime::now())?;
 
+    let queued = next.dir.clone();
+    if let Err(error) = set(&Photo {
+        dir: dir.clone(),
+        ..next
+    }) {
+        if fs::rename(&dir, queued).is_err() {
+            remove(&dir);
+        }
+        return Err(error);
+    }
+
+    // The desktop may read the old photo until now.
     for entry in entries(&photos) {
         if entry != dir {
             remove(&entry);
         }
     }
-    Ok(Photo { dir, ..next })
+    Ok(())
 }
 
 /// Downloads one more photo if the queue isn't full. Returns whether it is now.
@@ -141,33 +162,41 @@ fn remove(path: &Path) {
     };
 }
 
+pub fn agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(120)))
+        .build()
+        .into()
+}
+
 /// Adds a random photo to the queue. It is saved as a JPEG, because not every desktop
 /// can use the API's WebP files as a wallpaper.
 fn download(data_dir: &Path, query: &str) -> Result<()> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(120)))
-        .build()
-        .into();
+    let agent = agent();
     let url = format!("{API_URL}?{query}");
 
     // Small categories often repeat, so try a few times for one that isn't in use.
     let mut attempts = 0;
     let (photo, dir) = loop {
         attempts += 1;
-        let photo: Value = agent.get(&url).call()?.body_mut().read_json()?;
-        let id = photo["id"]
-            .as_str()
-            .filter(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric()))
-            .ok_or("API response has no valid id")?;
+        let photo: ApiPhoto = agent.get(&url).call()?.body_mut().read_json()?;
+        let id = &photo.id;
+        if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+            return Err("API response has no valid id".into());
+        }
         let dir = data_dir.join("next").join(id);
-        let in_use = dir.exists() || data_dir.join("photos").join(id).exists();
-        if !in_use || attempts == 5 {
+        // A folder without details is from a download that didn't finish.
+        let in_use = dir.join("info.json").exists() || data_dir.join("photos").join(id).exists();
+        if !in_use {
             break (photo, dir);
+        }
+        if attempts == 5 {
+            return Err("only found photos that are already in use".into());
         }
     };
 
     let bytes = agent
-        .get(photo["file"].as_str().ok_or("API response has no file")?)
+        .get(&photo.file)
         .call()?
         .body_mut()
         .with_config()
@@ -175,17 +204,17 @@ fn download(data_dir: &Path, query: &str) -> Result<()> {
         .read_to_vec()?;
     let image = DynamicImage::from(image::load_from_memory(&bytes)?.into_rgb8());
     let thumbnail = image.resize_to_fill(THUMBNAIL_SIZE.0, THUMBNAIL_SIZE.1, FilterType::Triangle);
-    let info = json!({
-        "query": query,
-        "location": photo["location"]["name"],
-        "photographer": photo["photographer"],
-    });
+    let info = Info {
+        query: query.into(),
+        location: photo.location.and_then(|location| location.name),
+        photographer: photo.photographer,
+    };
 
     fs::create_dir_all(&dir)?;
     save_jpeg(&image, 95, &dir.join("photo.jpg"))?;
     save_jpeg(&thumbnail, 85, &dir.join("thumbnail.jpg"))?;
     // Photos without this file are ignored, so it goes last.
-    fs::write(dir.join("info.json"), info.to_string())?;
+    fs::write(dir.join("info.json"), serde_json::to_vec(&info)?)?;
     Ok(())
 }
 
@@ -207,7 +236,11 @@ mod tests {
     fn add_to_queue(data_dir: &Path, id: &str, query: &str) {
         let dir = data_dir.join("next").join(id);
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("info.json"), json!({ "query": query }).to_string()).unwrap();
+        let info = Info {
+            query: query.into(),
+            ..Info::default()
+        };
+        fs::write(dir.join("info.json"), serde_json::to_vec(&info).unwrap()).unwrap();
     }
 
     #[test]
@@ -222,17 +255,36 @@ mod tests {
         info.unwrap().set_modified(yesterday).unwrap();
         assert_eq!(Photo::current(&dir), None);
 
-        let first = advance(&dir, "quality=high").unwrap();
+        advance(&dir, "quality=high", |_| Ok(())).unwrap();
+        let first = Photo::current(&dir).unwrap();
         assert!(first.dir.ends_with("photos/a"));
         assert!(first.age() < Duration::from_secs(60));
-        assert_eq!(Photo::current(&dir), Some(first));
 
         let info = r#"{"query":"q","location":"","photographer":"A"}"#;
         fs::write(dir.join("photos/a/info.json"), info).unwrap();
         assert_eq!(Photo::current(&dir).unwrap().location, None);
 
-        advance(&dir, "quality=normal").unwrap();
+        advance(&dir, "quality=normal", |photo| {
+            // Both exist until the wallpaper has changed.
+            assert!(photo.dir.ends_with("photos/b") && first.dir.exists());
+            Ok(())
+        })
+        .unwrap();
         assert_eq!(entries(&dir.join("photos")), [dir.join("photos").join("b")]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn failing_to_set_the_wallpaper_keeps_the_old_photo() {
+        let dir = temp_dir("failed");
+        add_to_queue(&dir, "a", "q");
+        advance(&dir, "q", |_| Ok(())).unwrap();
+        add_to_queue(&dir, "b", "q");
+
+        assert!(advance(&dir, "q", |_| Err("no desktop".into())).is_err());
+        assert!(Photo::current(&dir).unwrap().dir.ends_with("photos/a"));
+        assert_eq!(entries(&dir.join("photos")).len(), 1);
+        assert_eq!(queue(&dir, "q").len(), 1);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -245,7 +297,8 @@ mod tests {
         while !fill_queue(&dir, query).unwrap() {}
         assert_eq!(entries(&dir.join("next")).len(), QUEUE_LENGTH);
 
-        let photo = advance(&dir, query).unwrap();
+        advance(&dir, query, |_| Ok(())).unwrap();
+        let photo = Photo::current(&dir).unwrap();
         let (width, height) = image::image_dimensions(photo.dir.join("photo.jpg")).unwrap();
         assert!(width >= 600 && height >= 600, "{width}x{height}");
         let thumbnail = image::image_dimensions(photo.thumbnail()).unwrap();

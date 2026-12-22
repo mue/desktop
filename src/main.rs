@@ -1,20 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod logging;
 mod photo;
 mod settings;
-
-// Linux tray icons can only open a normal menu.
-#[cfg(target_os = "linux")]
-#[path = "menu.rs"]
 mod ui;
-#[cfg(not(target_os = "linux"))]
-#[path = "popup/mod.rs"]
-mod ui;
+mod update;
+mod wallpaper;
 
 use std::fs::{self, File};
 
-use image::imageops::FilterType;
 use tao::{
     event::{Event, StartCause},
     event_loop::{ControlFlow, EventLoopBuilder},
@@ -27,7 +22,7 @@ use ui::Ui;
 fn main() {
     let data_dir = dirs::data_local_dir()
         .expect("no local data directory")
-        .join("Mue Desktop");
+        .join("com.muetab.desktop");
     fs::create_dir_all(&data_dir).expect("could not create data directory");
 
     // Held until exit, so that a second copy of the app closes straight away.
@@ -35,8 +30,16 @@ fn main() {
     if lock.try_lock().is_err() {
         return;
     }
+    logging::start(&data_dir);
 
-    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+    let mut event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    // Keeps the app out of the Dock.
+    #[cfg(target_os = "macos")]
+    {
+        use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS};
+        event_loop.set_activation_policy(ActivationPolicy::Accessory);
+    }
     let mut app = App::new(data_dir, event_loop.create_proxy());
     let mut ui = None;
     let mut shown_state = app.state.clone();
@@ -69,6 +72,7 @@ fn main() {
             Event::UserEvent(UserEvent::Chosen(photo)) => app.show(photo),
             Event::UserEvent(UserEvent::Changed(result)) => app.finish_change(result),
             Event::UserEvent(UserEvent::Queued(result)) => app.finish_download(result),
+            Event::UserEvent(UserEvent::Update(version)) => app.state.update = Some(version),
             _ => {}
         }
         match action {
@@ -90,9 +94,8 @@ fn main() {
 }
 
 fn load_icon() -> Icon {
-    let icon = image::load_from_memory(include_bytes!("../assets/img/icon.png"))
+    let icon = image::load_from_memory(include_bytes!("../assets/img/tray.png"))
         .expect("icon is a valid PNG")
-        .resize(64, 64, FilterType::Lanczos3)
         .into_rgba8();
     let (width, height) = icon.dimensions();
     Icon::from_rgba(icon.into_raw(), width, height).expect("icon is valid RGBA")

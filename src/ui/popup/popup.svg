@@ -1,6 +1,6 @@
 <!-- The colours and components follow github.com/mue/website (app/globals.css).
      view.rs fills in the {placeholders} and the hover, focus and on classes. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="328" height="341" class="{theme} {page}">
+<svg xmlns="http://www.w3.org/2000/svg" width="328" height="341" class="{theme} {page} {update}">
   <style>
     text { font-size: 14px; font-weight: 500; }
     .small { font-size: 13px; }
@@ -54,6 +54,9 @@
     .check, .quality-menu, .theme-menu { display: none; }
     .on .check, .quality .quality-menu, .theme .theme-menu { display: inline; }
     .main .settings-page, .settings .main-page { display: none; }
+    .update-button { display: none; }
+    .has-update .update-button { display: inline; }
+    .update-text { fill: #ff5c25; }
   </style>
   <defs>
     <filter id="blur" x="0" y="0" width="1" height="1"><feGaussianBlur stdDeviation="15" edgeMode="duplicate"/></filter>
@@ -88,6 +91,7 @@
     <g id="6h"><rect class="area muted" x="217.6" y="245" width="44" height="30" rx="15"/><text class="small middle muted-text" x="239.6" y="264.5">6h</text></g>
     <g id="1d"><rect class="area muted" x="268" y="245" width="44" height="30" rx="15"/><text class="small middle muted-text" x="290" y="264.5">1d</text></g>
     <g id="open-settings"><rect class="area card" x="8" y="301" width="68" height="32" rx="8"/><text class="small middle muted-text" x="42" y="321.5">Settings</text></g>
+    <g class="update-button"><g id="update"><rect class="area card" x="106" y="301" width="140" height="32" rx="8"/><text class="small middle update-text" x="176" y="321.5">Update available</text></g></g>
     <g id="quit"><rect class="area card" x="276" y="301" width="44" height="32" rx="8"/><text class="small middle muted-text" x="298" y="321.5">Quit</text></g>
   </g>
 
